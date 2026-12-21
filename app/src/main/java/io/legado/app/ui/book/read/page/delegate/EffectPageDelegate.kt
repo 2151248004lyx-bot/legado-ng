@@ -60,8 +60,8 @@ class EffectPageDelegate(readView: ReadView) : HorizontalPageDelegate(readView) 
                     viewWidth - (touchX - startX)
                 }
         }
-        // 特效需要更长的时长才看得出层次，取 2 倍动画速度
-        startScroll(touchX.toInt(), 0, distanceX.toInt(), 0, animationSpeed * 2)
+        // 特效需要更长的时长才看得出层次，取 1.4 倍动画速度
+        startScroll(touchX.toInt(), 0, distanceX.toInt(), 0, animationSpeed * 7 / 5)
     }
 
     override fun onDraw(canvas: Canvas) {
