@@ -100,6 +100,7 @@ internal data class ReadMoreConfigUiState(
     val options: Map<String, List<ReadMoreConfigOption>>,
     val thresholdValues: Map<String, Int>,
     val pageAnim: Int,
+    val pageEffect: Int = 4,
 ) {
     fun boolean(key: String): Boolean = booleans[key] == true
 
@@ -115,6 +116,7 @@ internal data class ReadMoreConfigActions(
     val onValueChanged: (String, String) -> Unit,
     val onAction: (String) -> Unit,
     val onPageAnimChanged: (Int) -> Unit,
+    val onPageEffectChanged: (Int) -> Unit,
     val onThresholdChanged: (String, Int) -> Unit,
     val onPageKeysChanged: (String, String) -> Unit,
     val pageKeyCapture: PageKeyCaptureController,
@@ -406,6 +408,7 @@ internal fun ReadPageTurningScreen(
                             stringResource(R.string.page_anim_simulation),
                             stringResource(R.string.page_anim_scroll),
                             stringResource(R.string.page_anim_none),
+                            stringResource(R.string.page_anim_effect),
                         ),
                         selectedIndex = state.pageAnim,
                         contentColor = contentColor,
@@ -416,6 +419,25 @@ internal fun ReadPageTurningScreen(
                         fontSize = 12.sp,
                         modifier = Modifier.padding(1.dp),
                     )
+                }
+                if (state.pageAnim == io.legado.app.constant.PageAnim.effectPageAnim) {
+                    NgFormGroup(stringResource(R.string.page_effect)) {
+                        val effectOptions = remember {
+                            io.legado.app.ui.book.read.page.effect.PageEffects.names
+                                .mapIndexed { index, label ->
+                                    ReadMoreConfigOption(index.toString(), label)
+                                }
+                        }
+                        ChoiceSettingRow(
+                            title = stringResource(R.string.page_effect),
+                            selectedValue = state.pageEffect.toString(),
+                            options = effectOptions,
+                            onSelected = { actions.onPageEffectChanged(it.toIntOrNull() ?: 0) },
+                            preferPopupBelow = true,
+                            menuWidth = 168.dp,
+                            scrollablePopup = true,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 NgFormGroup(stringResource(R.string.read_page_section_layout)) {

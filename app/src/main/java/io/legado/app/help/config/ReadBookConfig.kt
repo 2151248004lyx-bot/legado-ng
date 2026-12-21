@@ -606,6 +606,13 @@ object ReadBookConfig {
             config.setCurPageAnim(value)
         }
 
+    /** 翻页特效序号，见 PageEffects.all */
+    var pageEffect: Int
+        get() = config.pageEffect
+        set(value) {
+            config.pageEffect = value
+        }
+
     var textFont: String
         get() = config.textFont
         set(value) {
@@ -1088,6 +1095,7 @@ object ReadBookConfig {
         private var textAccentColorEInk: String = "#000000",
         private var pageAnim: Int = PageAnim.simulationPageAnim,//翻页动画
         private var pageAnimEInk: Int = 4,
+        var pageEffect: Int = 4,//翻页特效序号
         var textFont: String = "",//字体
         @SerializedName("titleFont") var titleFont: String = "",//标题字体
         @SerializedName("headerFont") var headerFont: String = "",//页眉字体
