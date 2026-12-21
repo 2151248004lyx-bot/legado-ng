@@ -78,6 +78,9 @@ interface PageEffect {
 
     val name: String
 
+    /** 动画时长倍率，不同特效节奏不同，避免用起来手感雷同 */
+    val durationScale: Float get() = 1f
+
     fun draw(
         canvas: Canvas,
         progress: Float,
@@ -758,29 +761,29 @@ object PageEffects {
     val all: List<PageEffect> by lazy {
         listOf(
             FxNone,
-            GpuPageEffect(FxFade, GpuMaskShaders.FADE),
-            GpuPageEffect(FxInk, GpuShaders.INK),
-            GpuPageEffect(FxSoftWipe, GpuShaders.SOFT_WIPE),
-            GpuPageEffect(FxMist, GpuShaders.CLOUD),
-            GpuPageEffect(FxBlinds, GpuMaskShaders.BLINDS),
-            GpuPageEffect(FxCurlShadow, GpuMaskShaders.CURL),
-            GpuPageEffect(FxBurnEdge, GpuMaskShaders.BURN),
-            GpuPageEffect(FxRaindrops, GpuMaskShaders.RAIN),
-            GpuPageEffect(FxDots, GpuMaskShaders.DOTS),
-            GpuPageEffect(FxWipe, GpuMaskShaders.WIPE),
-            GpuPageEffect(FxZoomIn, GpuMaskShaders.ZOOM),
-            GpuPageEffect(FxTear, GpuMaskShaders.TEAR),
-            GpuPageEffect(FxFilm, GpuMaskShaders.FILM),
-            GpuPageEffect(FxHourglass, GpuMaskShaders.HOURGLASS),
-            GpuPageEffect(FxSnow, GpuMaskShaders.SNOW),
-            GpuPageEffect(FxVerticalBlinds, GpuMaskShaders.VBLINDS),
-            GpuPageEffect(FxRipple, GpuMaskShaders.RIPPLE),
-            GpuPageEffect(FxFlipCard, GpuMaskShaders.FLIP),
-            GpuPageEffect(FxGlow, GpuMaskShaders.GLOW),
-            GpuPageEffect(FxCircleWipe, GpuMaskShaders.CIRCLE),
-            GpuPageEffect(FxScroll, GpuMaskShaders.SCROLL),
-            GpuPageEffect(FxShatter, GpuMaskShaders.SHATTER),
-            GpuPageEffect(FxScanline, GpuMaskShaders.SCANLINE)
+            GpuPageEffect(FxFade, GpuMaskShaders.FADE, 1.00f),
+            GpuPageEffect(FxInk, GpuShaders.INK, 1.15f),
+            GpuPageEffect(FxSoftWipe, GpuShaders.SOFT_WIPE, 0.95f),
+            GpuPageEffect(FxMist, GpuShaders.CLOUD, 1.10f),
+            GpuPageEffect(FxBlinds, GpuMaskShaders.BLINDS, 1.45f),
+            GpuPageEffect(FxCurlShadow, GpuMaskShaders.CURL, 1.35f),
+            GpuPageEffect(FxBurnEdge, GpuMaskShaders.BURN, 1.60f),
+            GpuPageEffect(FxRaindrops, GpuMaskShaders.RAIN, 1.50f),
+            GpuPageEffect(FxDots, GpuMaskShaders.DOTS, 1.40f),
+            GpuPageEffect(FxWipe, GpuMaskShaders.WIPE, 0.90f),
+            GpuPageEffect(FxZoomIn, GpuMaskShaders.ZOOM, 1.10f),
+            GpuPageEffect(FxTear, GpuMaskShaders.TEAR, 1.20f),
+            GpuPageEffect(FxFilm, GpuMaskShaders.FILM, 1.55f),
+            GpuPageEffect(FxHourglass, GpuMaskShaders.HOURGLASS, 1.35f),
+            GpuPageEffect(FxSnow, GpuMaskShaders.SNOW, 1.45f),
+            GpuPageEffect(FxVerticalBlinds, GpuMaskShaders.VBLINDS, 1.30f),
+            GpuPageEffect(FxRipple, GpuMaskShaders.RIPPLE, 1.25f),
+            GpuPageEffect(FxFlipCard, GpuMaskShaders.FLIP, 1.25f),
+            GpuPageEffect(FxGlow, GpuMaskShaders.GLOW, 1.30f),
+            GpuPageEffect(FxCircleWipe, GpuMaskShaders.CIRCLE, 1.00f),
+            GpuPageEffect(FxScroll, GpuMaskShaders.SCROLL, 1.40f),
+            GpuPageEffect(FxShatter, GpuMaskShaders.SHATTER, 1.50f),
+            GpuPageEffect(FxScanline, GpuMaskShaders.SCANLINE, 1.20f)
         )
     }
 

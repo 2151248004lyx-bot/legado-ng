@@ -24,10 +24,13 @@ interface BitmapPageEffect {
  */
 class GpuPageEffect(
     private val fallback: PageEffect,
-    private val agsl: String
+    private val agsl: String,
+    private val scale: Float = 1.2f
 ) : PageEffect, BitmapPageEffect {
 
     override val name: String get() = fallback.name
+
+    override val durationScale: Float get() = scale
 
     private var renderer: Any? = null
     private var broken = false
