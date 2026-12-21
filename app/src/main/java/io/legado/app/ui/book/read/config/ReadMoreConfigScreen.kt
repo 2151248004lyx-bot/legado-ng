@@ -101,6 +101,7 @@ internal data class ReadMoreConfigUiState(
     val thresholdValues: Map<String, Int>,
     val pageAnim: Int,
     val pageEffect: Int = 4,
+    val pageEffectColor: Int = 0xFFB4402C.toInt(),
 ) {
     fun boolean(key: String): Boolean = booleans[key] == true
 
@@ -117,6 +118,7 @@ internal data class ReadMoreConfigActions(
     val onAction: (String) -> Unit,
     val onPageAnimChanged: (Int) -> Unit,
     val onPageEffectChanged: (Int) -> Unit,
+    val onPageEffectColorChanged: (Int) -> Unit,
     val onThresholdChanged: (String, Int) -> Unit,
     val onPageKeysChanged: (String, String) -> Unit,
     val pageKeyCapture: PageKeyCaptureController,
@@ -435,6 +437,25 @@ internal fun ReadPageTurningScreen(
                             onSelected = { actions.onPageEffectChanged(it.toIntOrNull() ?: 0) },
                             preferPopupBelow = true,
                             menuWidth = 168.dp,
+                            scrollablePopup = true,
+                        )
+                        NgFormGroupDivider()
+                        val colorOptions = remember {
+                            listOf(
+                                "墨黑" to 0xFF1B1B1F.toInt(),
+                                "朱砂" to 0xFFB4402C.toInt(),
+                                "靛青" to 0xFF2C5F8A.toInt(),
+                                "赭金" to 0xFFB08A3E.toInt(),
+                                "雾白" to 0xFFE8E4DA.toInt()
+                            ).map { (label, value) -> ReadMoreConfigOption(value.toString(), label) }
+                        }
+                        ChoiceSettingRow(
+                            title = "特效颜色",
+                            selectedValue = state.pageEffectColor.toString(),
+                            options = colorOptions,
+                            onSelected = { actions.onPageEffectColorChanged(it.toIntOrNull() ?: 0) },
+                            preferPopupBelow = true,
+                            menuWidth = 120.dp,
                             scrollablePopup = true,
                         )
                     }

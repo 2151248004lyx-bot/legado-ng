@@ -613,6 +613,13 @@ object ReadBookConfig {
             config.pageEffect = value
         }
 
+    /** 翻页特效的着色（边界处的墨色/雾色）。 */
+    var pageEffectColor: Int
+        get() = config.pageEffectColor
+        set(value) {
+            config.pageEffectColor = value
+        }
+
     var textFont: String
         get() = config.textFont
         set(value) {
@@ -1096,6 +1103,7 @@ object ReadBookConfig {
         private var pageAnim: Int = PageAnim.simulationPageAnim,//翻页动画
         private var pageAnimEInk: Int = 4,
         var pageEffect: Int = 4,//翻页特效序号
+        var pageEffectColor: Int = 0xFFB4402C.toInt(),//翻页特效应色
         var textFont: String = "",//字体
         @SerializedName("titleFont") var titleFont: String = "",//标题字体
         @SerializedName("headerFont") var headerFont: String = "",//页眉字体

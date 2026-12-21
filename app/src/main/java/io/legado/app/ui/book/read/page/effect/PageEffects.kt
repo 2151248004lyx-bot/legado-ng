@@ -757,7 +757,11 @@ object PageEffects {
     /** 24 种特效，顺序即设置里的顺序 */
     val all: List<PageEffect> by lazy {
         listOf(
-            FxNone, FxFade, FxInk, FxSoftWipe, FxMist, FxBlinds,
+            FxNone, FxFade,
+            GpuPageEffect(FxInk, GpuShaders.INK),
+            GpuPageEffect(FxSoftWipe, GpuShaders.SOFT_WIPE),
+            GpuPageEffect(FxMist, GpuShaders.CLOUD),
+            FxBlinds,
             FxCurlShadow, FxBurnEdge, FxRaindrops, FxDots, FxWipe, FxZoomIn,
             FxTear, FxFilm, FxHourglass, FxSnow, FxVerticalBlinds, FxRipple,
             FxFlipCard, FxGlow, FxCircleWipe, FxScroll, FxShatter, FxScanline
