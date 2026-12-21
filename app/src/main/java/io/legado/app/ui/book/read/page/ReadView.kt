@@ -1186,6 +1186,13 @@ class ReadView(context: Context, attrs: AttributeSet) :
         epubLayout?.restyle()
     }
 
+
+    /** 切换翻页特效后立即生效，不受 upPageAnim 的守卫条件影响。 */
+    fun refreshPageEffect() {
+        (pageDelegate as? EffectPageDelegate)?.refreshEffect()
+        invalidate()
+    }
+
     private fun applyPageAnim(@PageAnim.Anim pageAnim: Int, upRecorder: Boolean = false) {
         if (appliedPageAnim != pageAnim) finishLayoutFrames()
         appliedPageAnim = pageAnim

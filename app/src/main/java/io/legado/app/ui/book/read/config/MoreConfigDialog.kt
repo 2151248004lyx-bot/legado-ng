@@ -279,6 +279,8 @@ class MoreConfigDialog : ReadSettingsDialogFragment() {
 
     private fun changePageEffect(index: Int) {
         ReadBookConfig.pageEffect = index
+        ReadBookConfig.save()
+        readActivity?.refreshPageEffect()
         readActivity?.upPageAnim()
         refreshUi()
     }
