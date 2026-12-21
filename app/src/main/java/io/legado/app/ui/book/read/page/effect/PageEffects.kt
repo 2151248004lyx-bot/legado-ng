@@ -757,14 +757,30 @@ object PageEffects {
     /** 24 种特效，顺序即设置里的顺序 */
     val all: List<PageEffect> by lazy {
         listOf(
-            FxNone, FxFade,
+            FxNone,
+            FxFade,
             GpuPageEffect(FxInk, GpuShaders.INK),
             GpuPageEffect(FxSoftWipe, GpuShaders.SOFT_WIPE),
             GpuPageEffect(FxMist, GpuShaders.CLOUD),
-            FxBlinds,
-            FxCurlShadow, FxBurnEdge, FxRaindrops, FxDots, FxWipe, FxZoomIn,
-            FxTear, FxFilm, FxHourglass, FxSnow, FxVerticalBlinds, FxRipple,
-            FxFlipCard, FxGlow, FxCircleWipe, FxScroll, FxShatter, FxScanline
+            GpuPageEffect(FxBlinds, GpuMaskShaders.BLINDS),
+            GpuPageEffect(FxCurlShadow, GpuMaskShaders.CURL),
+            GpuPageEffect(FxBurnEdge, GpuMaskShaders.BURN),
+            GpuPageEffect(FxRaindrops, GpuMaskShaders.RAIN),
+            GpuPageEffect(FxDots, GpuMaskShaders.DOTS),
+            GpuPageEffect(FxWipe, GpuMaskShaders.WIPE),
+            FxZoomIn,
+            GpuPageEffect(FxTear, GpuMaskShaders.TEAR),
+            GpuPageEffect(FxFilm, GpuMaskShaders.FILM),
+            GpuPageEffect(FxHourglass, GpuMaskShaders.HOURGLASS),
+            GpuPageEffect(FxSnow, GpuMaskShaders.SNOW),
+            GpuPageEffect(FxVerticalBlinds, GpuMaskShaders.VBLINDS),
+            GpuPageEffect(FxRipple, GpuMaskShaders.RIPPLE),
+            FxFlipCard,
+            GpuPageEffect(FxGlow, GpuMaskShaders.GLOW),
+            GpuPageEffect(FxCircleWipe, GpuMaskShaders.CIRCLE),
+            GpuPageEffect(FxScroll, GpuMaskShaders.SCROLL),
+            GpuPageEffect(FxShatter, GpuMaskShaders.SHATTER),
+            GpuPageEffect(FxScanline, GpuMaskShaders.SCANLINE)
         )
     }
 

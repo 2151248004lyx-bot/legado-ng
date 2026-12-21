@@ -30,6 +30,7 @@ class GpuPageEffect(
     override val name: String get() = fallback.name
 
     private var renderer: Any? = null
+    private var broken = false
 
     override fun draw(
         canvas: Canvas,
@@ -49,11 +50,18 @@ class GpuPageEffect(
         new: Bitmap,
         color: Int
     ): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
-        val r = (renderer as? GpuShaderRenderer)
-            ?: GpuShaderRenderer(agsl).also { renderer = it }
-        r.draw(canvas, progress, forward, old, new, color)
-        return true
+        if (broken || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        return try {
+            val r = (renderer as? GpuShaderRenderer)
+                ?: GpuShaderRenderer(agsl).also { renderer = it }
+            r.draw(canvas, progress, forward, old, new, color)
+            true
+        } catch (e: Throwable) {
+            // 着色器编译/绑定失败时退回 Canvas 实现，绝不崩
+            broken = true
+            renderer = null
+            false
+        }
     }
 }
 
