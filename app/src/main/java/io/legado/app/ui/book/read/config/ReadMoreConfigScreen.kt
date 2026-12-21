@@ -100,6 +100,10 @@ internal data class ReadMoreConfigUiState(
     val options: Map<String, List<ReadMoreConfigOption>>,
     val thresholdValues: Map<String, Int>,
     val pageAnim: Int,
+    val pageEffect: Int = 4,
+    val pageEffectColor: Int = 0xFFB4402C.toInt(),
+    val pageEffectCustomDuration: Boolean = false,
+    val pageEffectDuration: Float = 1.1f,
 ) {
     fun boolean(key: String): Boolean = booleans[key] == true
 
@@ -115,6 +119,10 @@ internal data class ReadMoreConfigActions(
     val onValueChanged: (String, String) -> Unit,
     val onAction: (String) -> Unit,
     val onPageAnimChanged: (Int) -> Unit,
+    val onPageEffectChanged: (Int) -> Unit,
+    val onPageEffectColorChanged: (Int) -> Unit,
+    val onPageEffectCustomDurationChanged: (Boolean) -> Unit,
+    val onPageEffectDurationChanged: (Float) -> Unit,
     val onThresholdChanged: (String, Int) -> Unit,
     val onPageKeysChanged: (String, String) -> Unit,
     val pageKeyCapture: PageKeyCaptureController,
@@ -406,6 +414,7 @@ internal fun ReadPageTurningScreen(
                             stringResource(R.string.page_anim_simulation),
                             stringResource(R.string.page_anim_scroll),
                             stringResource(R.string.page_anim_none),
+                            stringResource(R.string.page_anim_effect),
                         ),
                         selectedIndex = state.pageAnim,
                         contentColor = contentColor,
@@ -416,6 +425,104 @@ internal fun ReadPageTurningScreen(
                         fontSize = 12.sp,
                         modifier = Modifier.padding(1.dp),
                     )
+                }
+                if (state.pageAnim == io.legado.app.constant.PageAnim.effectPageAnim) {
+                    NgFormGroup(stringResource(R.string.page_effect)) {
+                        val effectOptions = remember {
+                            io.legado.app.ui.book.read.page.effect.PageEffects.names
+                                .mapIndexed { index, label ->
+                                    ReadMoreConfigOption(index.toString(), label)
+                                }
+                        }
+                        ChoiceSettingRow(
+                            title = stringResource(R.string.page_effect),
+                            selectedValue = state.pageEffect.toString(),
+                            options = effectOptions,
+                            onSelected = { actions.onPageEffectChanged(it.toIntOrNull() ?: 0) },
+                            preferPopupBelow = true,
+                            menuWidth = 168.dp,
+                            scrollablePopup = true,
+                        )
+                        NgFormGroupDivider()
+                        val colorOptions = remember {
+                            listOf(
+                                "墨黑" to 0xFF1B1B1F.toInt(),
+                                "朱砂" to 0xFFB4402C.toInt(),
+                                "茜红" to 0xFFA33B4E.toInt(),
+                                "藕粉" to 0xFFC98B91.toInt(),
+                                "杏橙" to 0xFFD9843B.toInt(),
+                                "赭金" to 0xFFB08A3E.toInt(),
+                                "松绿" to 0xFF3F6B52.toInt(),
+                                "竹青" to 0xFF7A9364.toInt(),
+                                "湖蓝" to 0xFF2F7E8C.toInt(),
+                                "靛青" to 0xFF2C5F8A.toInt(),
+                                "藏蓝" to 0xFF26344F.toInt(),
+                                "藤紫" to 0xFF6B4E71.toInt(),
+                                "茶褐" to 0xFF7A5C43.toInt(),
+                                "烟灰" to 0xFF6E6A65.toInt(),
+                                "月白" to 0xFFCFD8DC.toInt(),
+                                "雾白" to 0xFFE8E4DA.toInt()
+                            ).map { (label, value) -> ReadMoreConfigOption(value.toString(), label) }
+                        }
+                        ChoiceSettingRow(
+                            title = "特效颜色",
+                            selectedValue = state.pageEffectColor.toString(),
+                            options = colorOptions,
+                            onSelected = { actions.onPageEffectColorChanged(it.toIntOrNull() ?: 0) },
+                            preferPopupBelow = true,
+                            menuWidth = 120.dp,
+                            scrollablePopup = true,
+                        )
+                        NgFormGroupDivider()
+                        PageTurningRow {
+                            SwitchSettingRow(
+                                title = "自由调节时长",
+                                summary = if (state.pageEffectCustomDuration) {
+                                    "当前 %.1f 倍，拖滑块调节".format(state.pageEffectDuration)
+                                } else {
+                                    "关：每种特效用它自己的节奏"
+                                },
+                                checked = state.pageEffectCustomDuration,
+                                onCheckedChange = { actions.onPageEffectCustomDurationChanged(it) },
+                            )
+                        }
+                        if (state.pageEffectCustomDuration) {
+                            var scaleDraft by remember(state.pageEffectDuration) {
+                                androidx.compose.runtime.mutableFloatStateOf(state.pageEffectDuration)
+                            }
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                                    .padding(bottom = 10.dp),
+                            ) {
+                                NgSlider(
+                                    value = scaleDraft,
+                                    onValueChange = { scaleDraft = it },
+                                    valueRange = 0.3f..2.5f,
+                                    steps = 0,
+                                    visualSteps = 0,
+                                    variant = NgSliderVariant.CONTINUOUS,
+                                    onValueChangeFinished = {
+                                        actions.onPageEffectDurationChanged(scaleDraft)
+                                    },
+                                )
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text(
+                                        "0.3× 更快",
+                                        color = Color(NgTheme.colors.onSurface).copy(alpha = 0.65f),
+                                        fontSize = 12.sp,
+                                    )
+                                    Text(
+                                        "2.5× 更慢",
+                                        color = Color(NgTheme.colors.onSurface).copy(alpha = 0.65f),
+                                        fontSize = 12.sp,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 NgFormGroup(stringResource(R.string.read_page_section_layout)) {
