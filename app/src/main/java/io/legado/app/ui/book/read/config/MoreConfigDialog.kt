@@ -268,6 +268,8 @@ class MoreConfigDialog : ReadSettingsDialogFragment() {
         onPageAnimChanged = ::changePageAnim,
         onPageEffectChanged = ::changePageEffect,
         onPageEffectColorChanged = ::changePageEffectColor,
+        onPageEffectCustomDurationChanged = ::changePageEffectCustomDuration,
+        onPageEffectDurationChanged = ::changePageEffectDuration,
         onThresholdChanged = ::changeThreshold,
         onPageKeysChanged = ::savePageKeys,
         pageKeyCapture = pageKeyCapture,
@@ -280,6 +282,20 @@ class MoreConfigDialog : ReadSettingsDialogFragment() {
 
     private fun changePageEffectColor(value: Int) {
         ReadBookConfig.pageEffectColor = value
+        ReadBookConfig.save()
+        readActivity?.refreshPageEffect()
+        refreshUi()
+    }
+
+    private fun changePageEffectCustomDuration(value: Boolean) {
+        ReadBookConfig.pageEffectCustomDuration = value
+        ReadBookConfig.save()
+        readActivity?.refreshPageEffect()
+        refreshUi()
+    }
+
+    private fun changePageEffectDuration(value: Float) {
+        ReadBookConfig.pageEffectDuration = value
         ReadBookConfig.save()
         readActivity?.refreshPageEffect()
         refreshUi()
@@ -455,6 +471,8 @@ class MoreConfigDialog : ReadSettingsDialogFragment() {
             pageAnim = ReadBook.pageAnim().coerceIn(0, 5),
             pageEffect = ReadBookConfig.pageEffect,
             pageEffectColor = ReadBookConfig.pageEffectColor,
+            pageEffectCustomDuration = ReadBookConfig.pageEffectCustomDuration,
+            pageEffectDuration = ReadBookConfig.pageEffectDuration,
         )
     }
 

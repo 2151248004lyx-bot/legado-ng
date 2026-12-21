@@ -71,8 +71,13 @@ class EffectPageDelegate(readView: ReadView) : HorizontalPageDelegate(readView) 
                     viewWidth - (touchX - startX)
                 }
         }
-        // 各特效自己的节奏：用 durationScale 拉开差异，否则每个都像同一个效果
-        val speed = (animationSpeed * effect.durationScale * 1.2f).toInt().coerceAtLeast(120)
+        // 用户开了「自由调节时长」就按倍率走，否则各特效用自己的默认节奏
+        val base = if (ReadBookConfig.pageEffectCustomDuration) {
+            ReadBookConfig.pageEffectDuration
+        } else {
+            1.2f
+        }
+        val speed = (animationSpeed * effect.durationScale * base).toInt().coerceAtLeast(120)
         startScroll(touchX.toInt(), 0, distanceX.toInt(), 0, speed)
     }
 
