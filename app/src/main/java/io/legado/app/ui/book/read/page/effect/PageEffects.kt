@@ -51,7 +51,7 @@ abstract class MaskEffect(override val name: String) : PageEffect {
     private val maskPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     }
-    private val softPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    protected val softPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
 
