@@ -255,4 +255,85 @@ object GpuMaskShaders {
         return m * (1.0 - line * 0.35);
         """
     )
+
+    /** 1 淡入淡出：整页按进度交叉淡化 */
+    val FADE: String = """
+        uniform float2 uSize;
+        uniform float uProgress;
+        uniform float uForward;
+        uniform float uOriginY;
+        uniform float3 uPaperColor;
+        uniform float4 uTint;
+        uniform shader uOutgoing;
+        uniform shader uIncoming;
+
+        half4 main(float2 fragCoord) {
+            float2 uv = fragCoord / uSize;
+            float2 suv = clamp(uv, float2(0.001), float2(0.999)) * uSize;
+            half4 oldPage = uOutgoing.eval(suv);
+            half4 newPage = uIncoming.eval(suv);
+            float p = clamp(uProgress, 0.0, 1.0);
+            half4 outp = mix(oldPage, newPage, half(p));
+            float env = sin(p * 3.14159265);
+            outp.rgb = mix(outp.rgb, uTint.rgb, half(env * 0.18 * uTint.a));
+            return outp;
+        }
+    """.trimIndent()
+
+    /** 11 缩放推进：新页从 82% 放大到 100% */
+    val ZOOM: String = """
+        uniform float2 uSize;
+        uniform float uProgress;
+        uniform float uForward;
+        uniform float uOriginY;
+        uniform float3 uPaperColor;
+        uniform float4 uTint;
+        uniform shader uOutgoing;
+        uniform shader uIncoming;
+
+        half4 main(float2 fragCoord) {
+            float2 uv = fragCoord / uSize;
+            float p = clamp(uProgress, 0.0, 1.0);
+            float2 suv0 = clamp(uv, float2(0.001), float2(0.999)) * uSize;
+            half4 oldPage = uOutgoing.eval(suv0);
+            float scale = mix(0.82, 1.0, p);
+            float2 nuv = (uv - 0.5) / scale + 0.5;
+            half4 newPage = uIncoming.eval(clamp(nuv, float2(0.001), float2(0.999)) * uSize);
+            float alpha = clamp(p * 1.4, 0.0, 1.0);
+            half4 outp = mix(oldPage, newPage, half(alpha));
+            float env = sin(p * 3.14159265);
+            float rim = smoothstep(0.0, 0.06, abs(uv.x - 0.5) * 2.0);
+            outp.rgb = mix(outp.rgb, uTint.rgb, half((1.0 - rim) * 0.25 * uTint.a * env));
+            return outp;
+        }
+    """.trimIndent()
+
+    /** 18 翻牌：沿水平轴翻转，一半旧页一半新页 */
+    val FLIP: String = """
+        uniform float2 uSize;
+        uniform float uProgress;
+        uniform float uForward;
+        uniform float uOriginY;
+        uniform float3 uPaperColor;
+        uniform float4 uTint;
+        uniform shader uOutgoing;
+        uniform shader uIncoming;
+
+        half4 main(float2 fragCoord) {
+            float2 uv = fragCoord / uSize;
+            float p = clamp(uProgress, 0.0, 1.0);
+            float sy = max(abs(cos(p * 3.14159265)), 0.02);
+            float2 suv = float2(uv.x, (uv.y - 0.5) / sy + 0.5);
+            suv = clamp(suv, float2(0.001), float2(0.999)) * uSize;
+            half4 front = uOutgoing.eval(suv);
+            half4 back = uIncoming.eval(suv);
+            half4 outp = p < 0.5 ? front : back;
+            float env = sin(p * 3.14159265);
+            // 翻到立起来那一刻，整页压暗并叠色，卡片感更明显
+            float dim = (1.0 - sy) * 0.55;
+            outp.rgb = mix(outp.rgb, uTint.rgb, half(dim * uTint.a));
+            outp.rgb *= half(1.0 - (1.0 - sy) * 0.25 * env * 0.0);
+            return outp;
+        }
+    """.trimIndent()
 }
