@@ -11,7 +11,10 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -27,6 +30,35 @@ import kotlin.random.Random
  * progress 0 → 刚开始翻，1 → 完全翻到新页。
  * forward = true 表示向后翻（新页从右侧/下方进入）。
  */
+/** 值噪声，移植自 ch6vip/novel-sound 的 reader_ink_dissolve.frag / reader_cloud_dissolve.frag。 */
+private fun fxHash(x: Float, y: Float): Float {
+    var px = x * 123.34f
+    var py = y * 456.21f
+    px -= floor(px)
+    py -= floor(py)
+    val dot = px * (px + 45.32f) + py * (py + 45.32f)
+    px += dot
+    py += dot
+    val v = px * py
+    return v - floor(v)
+}
+
+private fun fxNoise(x: Float, y: Float): Float {
+    val ix = floor(x)
+    val iy = floor(y)
+    var fx = x - ix
+    var fy = y - iy
+    fx = fx * fx * (3f - 2f * fx)
+    fy = fy * fy * (3f - 2f * fy)
+    val a = fxHash(ix, iy)
+    val b = fxHash(ix + 1f, iy)
+    val c = fxHash(ix, iy + 1f)
+    val d = fxHash(ix + 1f, iy + 1f)
+    val top = a + (b - a) * fx
+    val bottom = c + (d - c) * fx
+    return top + (bottom - top) * fy
+}
+
 /** 预渲染的软边圆点，替代每帧新建 RadialGradient（水墨/云雾/雪花/点阵共用）。 */
 private val dotBitmap: Bitmap by lazy(LazyThreadSafetyMode.NONE) {
     val size = 128
@@ -136,7 +168,7 @@ abstract class MaskEffect(override val name: String) : PageEffect {
     private var lastShader: Shader? = null
 
     /** 缓存渐变对象，拖动时边缘每帧都在变，但同尺寸同方向可复用，减少 GC 抖动。 */
-    private fun cachedLinear(vertical: Boolean, from: Float, to: Float, flip: Boolean): Shader {
+    protected fun cachedLinear(vertical: Boolean, from: Float, to: Float, flip: Boolean): Shader {
         val f = from.toInt()
         val t = to.toInt()
         val key = (f.toLong() shl 34) or ((t.toLong() and 0xFFFFFFFFL) shl 2) or
@@ -276,69 +308,105 @@ object FxFade : PageEffect {
 
 /** 2 水墨消散：不规则墨块由中心向四周晕开 */
 object FxInk : MaskEffect("水墨消散") {
-    private val blobs by lazy {
-        val r = Random(7)
-        List(16) {
-            Triple(r.nextFloat(), r.nextFloat(), 0.6f + r.nextFloat() * 0.8f)
-        }
-    }
+    private val inkPath = Path()
+    private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
 
     override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val reach = (max(w, h).toFloat() * 1.15f) * p
-        blobs.forEach { (fx, fy, scale) ->
-            val cx = fx * w
-            val cy = fy * h
-            val radius = reach * scale
-            softCircle(canvas, cx, cy, radius, max(w, h) * 0.12f)
+        // 照 reader_ink_dissolve.frag：边界 = 1.12 - 1.24p，叠加 uv.y*13 的噪声撕裂
+        val envelope = sin((p * PI).toFloat()).coerceAtLeast(0f)
+        val t = p * 1.6f
+        val baseX = (1.12f - 1.24f * p) * w
+        val amplitude = 0.052f * envelope * w
+        val anchored = fxNoise(0.5f * 13f, t)
+        val steps = 44
+        for (pass in 0 until 3) {
+            inkPath.reset()
+            val grow = when (pass) {
+                0 -> 0f
+                1 -> w * 0.012f
+                else -> w * 0.024f
+            }
+            var first = true
+            for (i in 0..steps) {
+                val y = h.toFloat() * i / steps
+                val ragged = fxNoise((y / h) * 13f, t) - anchored
+                val edge = baseX + ragged * amplitude
+                val x = if (forward) edge - grow else w - edge + grow
+                if (first) {
+                    inkPath.moveTo(x, y)
+                    first = false
+                } else {
+                    inkPath.lineTo(x, y)
+                }
+            }
+            if (forward) {
+                inkPath.lineTo(w.toFloat(), h.toFloat())
+                inkPath.lineTo(w.toFloat(), 0f)
+            } else {
+                inkPath.lineTo(0f, h.toFloat())
+                inkPath.lineTo(0f, 0f)
+            }
+            inkPath.close()
+            inkPaint.alpha = when (pass) {
+                0 -> 255
+                1 -> 110
+                else -> 70
+            }
+            canvas.drawPath(inkPath, inkPaint)
         }
+        inkPaint.alpha = 255
     }
 }
 
 /** 3 柔边扫过 */
 object FxSoftWipe : MaskEffect("柔边扫过") {
     override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val feather = w * 0.25f
-        val edge = p * (w + feather)
-        softWipe(canvas, edge, feather, vertical = false, reverse = false)
+        // 照 reader_soft_wipe.frag：d = x - (1.12 - 1.24 * progress)，软边 ±0.020
+        val edge = (1.12f - 1.24f * p) * w
+        val feather = w * 0.020f
+        val x0 = if (forward) edge else w - edge
+        softPaint.color = Color.BLACK
+        softPaint.shader = null
+        if (forward) {
+            canvas.drawRect(x0, 0f, w.toFloat(), h.toFloat(), softPaint)
+            if (x0 - feather < w) {
+                softPaint.shader = cachedLinear(false, x0 - feather, x0 + feather, true)
+                canvas.drawRect(x0 - feather, 0f, min(w.toFloat(), x0 + feather), h.toFloat(), softPaint)
+                softPaint.shader = null
+            }
+        } else {
+            canvas.drawRect(0f, 0f, x0, h.toFloat(), softPaint)
+            softPaint.shader = cachedLinear(false, x0 - feather, x0 + feather, false)
+            canvas.drawRect(max(0f, x0 - feather), 0f, x0 + feather, h.toFloat(), softPaint)
+            softPaint.shader = null
+        }
     }
 }
 
 /** 4 云雾消散：圆弧雾边向翻页方向散开 */
 object FxMist : MaskEffect("云雾消散") {
+    private val mistPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
     override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val bigR = max(w, h) * 1.6f
-        val cx = w / 2f
-        val cy = h + bigR * 0.55f
-        val radius = bigR * (0.25f + p * 0.95f)
-        val feather = bigR * 0.28f
-        val inner = max(0f, radius - feather)
-        softPaint.shader = RadialGradient(
-            cx, cy, max(radius, 1f),
+        // 照 reader_cloud_dissolve.frag：以 (1.12, 0.82) 为圆心的椭圆前沿
+        val origin = 0.82f + (0.5f - 0.82f) * 0.35f
+        val curvature = h.toFloat() / w * 0.55f
+        val vertical = max(origin, 1f - origin) * curvature
+        val reach = sqrt(1.12f * 1.12f + vertical * vertical) + 0.08f
+        val radius = (0.04f + (reach - 0.04f) * p) * w
+        val cx = (if (forward) 1.12f else -0.12f) * w
+        val cy = origin * h
+        val save = canvas.save()
+        canvas.translate(cx, cy)
+        canvas.scale(1f, curvature)
+        mistPaint.shader = RadialGradient(
+            0f, 0f, max(radius, 1f),
             intArrayOf(Color.BLACK, Color.BLACK, Color.TRANSPARENT),
-            floatArrayOf(0f, (inner / max(radius, 1f)).coerceIn(0f, 0.99f), 1f),
-            Shader.TileMode.CLAMP
+            floatArrayOf(0f, 0.90f, 1f), Shader.TileMode.CLAMP
         )
-        // 圆弧雾边：以底部为中心的圆盘
-        canvas.drawCircle(cx, cy, radius, softPaint)
-        softPaint.shader = null
-        // 边缘再叠一层波动的雾带
-        val wave = Path()
-        val baseY = h * (1f - p) - h * 0.15f
-        wave.moveTo(0f, baseY)
-        var x = 0f
-        while (x <= w) {
-            wave.lineTo(x, baseY + sin(x / w * 6.2f + p * 6f) * h * 0.06f)
-            x += w / 24f
-        }
-        wave.lineTo(w.toFloat(), h.toFloat())
-        wave.lineTo(0f, h.toFloat())
-        wave.close()
-        softPaint.shader = LinearGradient(
-            0f, baseY - h * 0.1f, 0f, baseY + h * 0.1f,
-            intArrayOf(Color.TRANSPARENT, Color.BLACK), null, Shader.TileMode.CLAMP
-        )
-        canvas.drawPath(wave, softPaint)
-        softPaint.shader = null
+        canvas.drawCircle(0f, 0f, radius, mistPaint)
+        mistPaint.shader = null
+        canvas.restoreToCount(save)
     }
 }
 
