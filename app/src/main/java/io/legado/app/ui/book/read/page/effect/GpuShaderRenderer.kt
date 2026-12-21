@@ -56,8 +56,8 @@ internal class GpuShaderRenderer(private val agsl: String) {
             android.graphics.Color.blue(color) / 255f,
             0.85f
         )
-        shader.setInputShader("uOutgoing", oldShader)
-        shader.setInputShader("uIncoming", newShader)
+        shader.setInputShader("uOutgoing", oldShader!!)
+        shader.setInputShader("uIncoming", newShader!!)
         paint.shader = shader
         canvas.drawRect(0f, 0f, w, h, paint)
     }
