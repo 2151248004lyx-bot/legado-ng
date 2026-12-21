@@ -769,21 +769,11 @@ object PageEffects {
             GpuPageEffect(FxCurlShadow, GpuMaskShaders.CURL, 1.35f),
             GpuPageEffect(FxBurnEdge, GpuMaskShaders.BURN, 1.60f),
             GpuPageEffect(FxRaindrops, GpuMaskShaders.RAIN, 1.50f),
-            GpuPageEffect(FxDots, GpuMaskShaders.DOTS, 1.40f),
-            GpuPageEffect(FxWipe, GpuMaskShaders.WIPE, 0.90f),
             GpuPageEffect(FxZoomIn, GpuMaskShaders.ZOOM, 1.10f),
             GpuPageEffect(FxTear, GpuMaskShaders.TEAR, 1.20f),
-            GpuPageEffect(FxFilm, GpuMaskShaders.FILM, 1.55f),
             GpuPageEffect(FxHourglass, GpuMaskShaders.HOURGLASS, 1.35f),
             GpuPageEffect(FxSnow, GpuMaskShaders.SNOW, 1.45f),
-            GpuPageEffect(FxVerticalBlinds, GpuMaskShaders.VBLINDS, 1.30f),
-            GpuPageEffect(FxRipple, GpuMaskShaders.RIPPLE, 1.25f),
             GpuPageEffect(FxFlipCard, GpuMaskShaders.FLIP, 1.25f),
-            GpuPageEffect(FxGlow, GpuMaskShaders.GLOW, 1.30f),
-            GpuPageEffect(FxCircleWipe, GpuMaskShaders.CIRCLE, 1.00f),
-            GpuPageEffect(FxScroll, GpuMaskShaders.SCROLL, 1.40f),
-            GpuPageEffect(FxShatter, GpuMaskShaders.SHATTER, 1.50f),
-            GpuPageEffect(FxScanline, GpuMaskShaders.SCANLINE, 1.20f)
         )
     }
 
