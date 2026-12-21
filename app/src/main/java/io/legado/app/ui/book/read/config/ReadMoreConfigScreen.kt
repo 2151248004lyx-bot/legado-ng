@@ -511,12 +511,12 @@ internal fun ReadPageTurningScreen(
                                 ) {
                                     Text(
                                         "0.3× 更快",
-                                        color = color.copy(alpha = 0.65f),
+                                        color = Color(NgTheme.colors.onSurface).copy(alpha = 0.65f),
                                         fontSize = 12.sp,
                                     )
                                     Text(
                                         "2.5× 更慢",
-                                        color = color.copy(alpha = 0.65f),
+                                        color = Color(NgTheme.colors.onSurface).copy(alpha = 0.65f),
                                         fontSize = 12.sp,
                                     )
                                 }
