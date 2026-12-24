@@ -1,11 +1,23 @@
 package io.legado.app.ui.book.read.page.effect
 
+/*
+ * 参考代码来源说明
+ *
+ * 本文件里的 GpuShaders.INK / SOFT_WIPE / CLOUD 三条 AGSL 公式移植自
+ * ch6vip/novel-sound（中文名「什锦铺」）的 assets/shaders/reader_ink_dissolve.frag、
+ * reader_soft_wipe.frag、reader_cloud_dissolve.frag，该项目与本项目同为 GPL-3.0，
+ * 按同一协议做了 Kotlin/AGSL 改写；GpuMaskShaders.kt 中其余着色器为本项目自行编写。
+ */
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Build
 
 /** 能用两张页面位图走 GPU 的特效。 */
 interface BitmapPageEffect {
+
+    /** 丢掉抓着页面位图的纹理缓存。换特效或退出阅读时调用。 */
+    fun release() = Unit
+
     fun drawWithBitmaps(
         canvas: Canvas,
         progress: Float,
@@ -34,6 +46,11 @@ class GpuPageEffect(
 
     private var renderer: Any? = null
     private var broken = false
+
+    override fun release() {
+        (renderer as? GpuShaderRenderer)?.release()
+        renderer = null
+    }
 
     override fun draw(
         canvas: Canvas,
