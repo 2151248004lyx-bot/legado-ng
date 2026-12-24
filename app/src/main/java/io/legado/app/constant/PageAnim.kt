@@ -15,7 +15,7 @@ object PageAnim {
 
     const val noAnim = 4
 
-    /** 特效翻页（24 种 Canvas 特效） */
+    /** 特效翻页（14 种翻页特效，GPU 着色器实现，老系统走 Canvas 回退） */
     const val effectPageAnim = 5
 
     @Target(AnnotationTarget.VALUE_PARAMETER)

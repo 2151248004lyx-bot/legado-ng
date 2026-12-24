@@ -76,11 +76,11 @@ object GpuMaskShaders {
             float edge = local * 1.05 - 0.02;
             float m = 1.0 - smoothstep(edge, edge + 0.02, x);
             half4 outp = mix(oldPage, newPage, half(m));
-            // 叶片弧面明暗 + 叶缝暗线
+            // 叶片弧面明暗 + 叶缝暗线；明暗只在动画中间出现，端点回到原样
             float lit = 1.0 - abs(f - 0.5) * 2.0;
-            outp.rgb *= half(0.70 + 0.30 * lit);
             float seam = smoothstep(0.0, 0.045, f) * smoothstep(1.0, 0.955, f);
-            outp.rgb *= half(0.55 + 0.45 * seam);
+            float shade = mix(1.0, (0.70 + 0.30 * lit) * (0.55 + 0.45 * seam), env);
+            outp.rgb *= half(shade);
             float eh = smoothstep(0.0, 0.10, m) * smoothstep(1.0, 0.90, m);
             outp.rgb = mix(outp.rgb, uTint.rgb, half(eh * 0.50 * uTint.a * env));
             return outp;
@@ -173,7 +173,7 @@ object GpuMaskShaders {
             half4 outp = mix(oldPage, newPage, half(m));
             // 湿痕：水头下方新页偏暗
             float wet = smoothstep(drop + 0.22, drop, uv.y) * m;
-            outp.rgb *= half(1.0 - wet * 0.18);
+            outp.rgb *= half(1.0 - wet * 0.18 * env);
             // 水头高光
             float head = smoothstep(0.11, 0.0, abs(uv.y - drop)) * env;
             outp.rgb = mix(outp.rgb, half3(1.0), half(head * 0.45));
@@ -181,7 +181,7 @@ object GpuMaskShaders {
             // 列缝柔和
             float colFade = smoothstep(0.0, 0.10, fract(uv.x * cols)) *
                             smoothstep(1.0, 0.90, fract(uv.x * cols));
-            outp.rgb *= half(1.0 - (1.0 - colFade) * 0.06);
+            outp.rgb *= half(1.0 - (1.0 - colFade) * 0.06 * env);
             return outp;
         }
         """
@@ -260,6 +260,8 @@ object GpuMaskShaders {
             float local = clamp((p * 1.35 - t * 0.45) / 0.55, 0.0, 1.0);
             float halfw = local * 0.62;
             float m = 1.0 - smoothstep(halfw - 0.02, halfw + 0.02, abs(uv.x - 0.5));
+            // 开局腰部宽度为 0，先按进度淡入，避免 p=0 时中间先露一条新页
+            m *= smoothstep(0.0, 0.06, p);
             half4 outp = mix(oldPage, newPage, half(m));
             // 腰部渐细的暗边
             float d = abs(abs(uv.x - 0.5) - halfw);

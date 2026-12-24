@@ -1,5 +1,6 @@
 package io.legado.app.ui.book.read.page.effect
 
+import io.legado.app.help.config.ReadBookConfig
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -141,19 +142,6 @@ abstract class MaskEffect(override val name: String) : PageEffect {
     /** 在整块画布上画出遮罩：不透明=露出新页，透明=保留旧页。 */
     abstract fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int)
 
-    protected fun solid(canvas: Canvas, color: Int = Color.BLACK) {
-        softPaint.shader = null
-        softPaint.alpha = 255
-        softPaint.color = color
-        canvas.drawRect(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat(), softPaint)
-    }
-
-    protected fun fillRect(canvas: Canvas, l: Float, t: Float, r: Float, b: Float) {
-        softPaint.shader = null
-        softPaint.color = Color.BLACK
-        canvas.drawRect(l, t, r, b, softPaint)
-    }
-
     protected fun softCircle(canvas: Canvas, cx: Float, cy: Float, radius: Float, feather: Float) {
         if (radius <= 0f) return
         softSpot(canvas, cx - radius, cy - radius, cx + radius, cy + radius)
@@ -282,7 +270,7 @@ abstract class TransformEffect(override val name: String) : PageEffect {
 
 // ───────────────────────── 第一批 ─────────────────────────
 
-/** 0 无：硬切 */
+/** 无：硬切 */
 object FxNone : PageEffect {
     override val name = "无"
     override fun draw(
@@ -293,7 +281,7 @@ object FxNone : PageEffect {
     }
 }
 
-/** 1 淡入淡出 */
+/** 淡入淡出 */
 object FxFade : PageEffect {
     override val name = "淡入淡出"
     private val paint = Paint()
@@ -309,7 +297,7 @@ object FxFade : PageEffect {
     }
 }
 
-/** 2 水墨消散：不规则墨块由中心向四周晕开 */
+/** 水墨消散：不规则墨块由中心向四周晕开 */
 object FxInk : MaskEffect("水墨消散") {
     private val inkPath = Path()
     private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
@@ -361,7 +349,7 @@ object FxInk : MaskEffect("水墨消散") {
     }
 }
 
-/** 3 柔边扫过 */
+/** 柔边扫过 */
 object FxSoftWipe : MaskEffect("柔边扫过") {
     override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
         // 照 reader_soft_wipe.frag：d = x - (1.12 - 1.24 * progress)，软边 ±0.020
@@ -386,7 +374,7 @@ object FxSoftWipe : MaskEffect("柔边扫过") {
     }
 }
 
-/** 4 云雾消散：圆弧雾边向翻页方向散开 */
+/** 云雾消散：圆弧雾边向翻页方向散开 */
 object FxMist : MaskEffect("云雾消散") {
     private val mistPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -413,7 +401,7 @@ object FxMist : MaskEffect("云雾消散") {
     }
 }
 
-/** 5 百叶窗 */
+/** 百叶窗 */
 object FxBlinds : ClipEffect("百叶窗") {
     override fun buildClip(path: Path, p: Float, forward: Boolean, w: Int, h: Int) {
         val bars = 12
@@ -427,7 +415,7 @@ object FxBlinds : ClipEffect("百叶窗") {
     }
 }
 
-/** 6 卷边阴影：斜向软边 + 阴影带 */
+/** 卷边阴影：斜向软边 + 阴影带 */
 object FxCurlShadow : MaskEffect("卷边阴影") {
     override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
         val edge = p * (w * 1.15f)
@@ -443,7 +431,7 @@ object FxCurlShadow : MaskEffect("卷边阴影") {
     }
 }
 
-/** 7 纸纹灼边：锯齿灼烧边缘 */
+/** 纸纹灼边：锯齿灼烧边缘 */
 object FxBurnEdge : MaskEffect("纸纹灼边") {
     private val jag by lazy { List(40) { Random(11 + it).nextFloat() } }
 
@@ -473,7 +461,7 @@ object FxBurnEdge : MaskEffect("纸纹灼边") {
     }
 }
 
-/** 8 雨滴滑落 */
+/** 雨滴滑落 */
 object FxRaindrops : MaskEffect("雨滴滑落") {
     private val drops by lazy {
         val r = Random(23)
@@ -494,35 +482,7 @@ object FxRaindrops : MaskEffect("雨滴滑落") {
     }
 }
 
-/** 9 点阵扩散 */
-object FxDots : MaskEffect("点阵扩散") {
-    override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val cols = 6
-        val rows = 9
-        val cw = w.toFloat() / cols
-        val ch = h.toFloat() / rows
-        val cell = min(cw, ch)
-        for (r in 0 until rows) {
-            for (c in 0 until cols) {
-                val delay = (c.toFloat() / cols) * 0.5f + (r.toFloat() / rows) * 0.3f
-                val local = ((p - delay) / 0.35f).coerceIn(0f, 1f)
-                if (local <= 0f) continue
-                val cx = c * cw + cw / 2f
-                val cy = r * ch + ch / 2f
-                softCircle(canvas, cx, cy, cell * 0.78f * local, cell * 0.25f)
-            }
-        }
-    }
-}
-
-/** 10 直线擦除 */
-object FxWipe : ClipEffect("直线擦除") {
-    override fun buildClip(path: Path, p: Float, forward: Boolean, w: Int, h: Int) {
-        path.addRect(p * w, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW)
-    }
-}
-
-/** 11 缩放推进 */
+/** 缩放推进 */
 object FxZoomIn : TransformEffect("缩放推进") {
     override fun transform(
         canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int, top: PageEffect.Frame
@@ -538,7 +498,7 @@ object FxZoomIn : TransformEffect("缩放推进") {
 
 // ───────────────────────── 第二批 ─────────────────────────
 
-/** 12 撕纸 */
+/** 撕纸 */
 object FxTear : MaskEffect("撕纸") {
     private val teeth by lazy { List(30) { Random(31 + it).nextFloat() } }
 
@@ -562,29 +522,7 @@ object FxTear : MaskEffect("撕纸") {
     }
 }
 
-/** 13 胶片 */
-object FxFilm : ClipEffect("胶片") {
-    override fun buildClip(path: Path, p: Float, forward: Boolean, w: Int, h: Int) {
-        val frames = 8
-        val fh = h.toFloat() / frames
-        for (i in 0 until frames) {
-            val local = (p * 1.3f - i * 0.05f).coerceIn(0f, 1f)
-            if (local <= 0f) continue
-            val top = i * fh
-            path.addRect(0f, top, w.toFloat(), top + fh * local, Path.Direction.CW)
-        }
-        val hole = h * 0.02f
-        val gap = h * 0.06f
-        var y = 0f
-        while (y < h) {
-            path.addRect(w * 0.01f, y, w * 0.01f + hole, y + gap * 0.5f, Path.Direction.CW)
-            path.addRect(w - w * 0.01f - hole, y, w - w * 0.01f, y + gap * 0.5f, Path.Direction.CW)
-            y += gap
-        }
-    }
-}
-
-/** 14 沙漏 */
+/** 沙漏 */
 object FxHourglass : MaskEffect("沙漏") {
     override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
         val cx = w / 2f
@@ -601,7 +539,7 @@ object FxHourglass : MaskEffect("沙漏") {
     }
 }
 
-/** 15 雪花 */
+/** 雪花 */
 object FxSnow : MaskEffect("雪花") {
     private val flakes by lazy {
         val r = Random(47)
@@ -618,146 +556,41 @@ object FxSnow : MaskEffect("雪花") {
     }
 }
 
-/** 16 竖百叶 */
-object FxVerticalBlinds : ClipEffect("竖百叶") {
-    override fun buildClip(path: Path, p: Float, forward: Boolean, w: Int, h: Int) {
-        val bars = 9
-        val step = w.toFloat() / bars
-        for (i in 0 until bars) {
-            val open = (p * 1.25f - i * 0.06f).coerceIn(0f, 1f)
-            if (open <= 0f) continue
-            val left = i * step
-            path.addRect(left, 0f, left + step * open, h.toFloat(), Path.Direction.CW)
-        }
-    }
-}
+/** 翻牌：整页绕横轴翻转，立起来时压暗并叠一层特效色，与 GPU 版同一套参数 */
+object FxFlipCard : PageEffect {
+    override val name = "翻牌"
+    private val shade = Paint(Paint.ANTI_ALIAS_FLAG)
 
-/** 17 波纹 */
-object FxRipple : MaskEffect("波纹") {
-    override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val baseX = p * (w * 1.1f)
-        val path = Path()
-        path.moveTo(0f, 0f)
-        var y = 0f
-        while (y <= h) {
-            path.lineTo(baseX + sin(y / h * 7f + p * 8f) * w * 0.05f, y)
-            y += h / 32f
-        }
-        path.lineTo(0f, h.toFloat())
-        path.close()
-        canvas.drawPath(path, hardPaint)
-    }
-}
-
-/** 18 翻牌 */
-object FxFlipCard : TransformEffect("翻牌") {
-    override fun transform(
-        canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int, top: PageEffect.Frame
+    override fun draw(
+        canvas: Canvas, progress: Float, forward: Boolean,
+        width: Int, height: Int, bottom: PageEffect.Frame, top: PageEffect.Frame
     ) {
-        val angle = (p * 180f)
-        val scaleY = abs(cos(Math.toRadians(angle.toDouble()))).toFloat()
-        val front = p < 0.5f
-        val layer = canvas.saveLayerAlpha(0f, 0f, w.toFloat(), h.toFloat(), 255)
-        canvas.scale(1f, max(0.02f, scaleY), w / 2f, h / 2f)
-        if (front) {
-            canvas.restoreToCount(layer)
+        val p = progress.coerceIn(0f, 1f)
+        if (p <= 0f) {
+            bottom.draw(canvas)
             return
         }
-        top.draw(canvas)
-        canvas.restoreToCount(layer)
-    }
-}
-
-/** 19 光晕 */
-object FxGlow : MaskEffect("光晕") {
-    override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val cx = w / 2f
-        val cy = h / 2f
-        val radius = max(w, h) * (0.15f + p * 1.1f)
-        softSpot(canvas, cx - radius, cy - radius, cx + radius, cy + radius)
-    }
-}
-
-/** 20 圆擦 */
-object FxCircleWipe : MaskEffect("圆擦") {
-    override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val cx = if (forward) w * 0.25f else w * 0.75f
-        val cy = h * 0.5f
-        val radius = Math.hypot(w.toDouble(), h.toDouble()).toFloat() * p
-        softPaint.shader = null
-        softPaint.color = Color.BLACK
-        canvas.drawCircle(cx, cy, radius, softPaint)
-    }
-}
-
-/** 21 卷轴 */
-object FxScroll : MaskEffect("卷轴") {
-    override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val edge = p * (w + w * 0.08f)
-        softPaint.shader = null
-        softPaint.color = Color.BLACK
-        canvas.drawRect(0f, 0f, edge, h.toFloat(), softPaint)
-        // 卷轴圆边
-        val rollR = w * 0.02f + h * 0.006f
-        softSpot(canvas, edge - rollR * 2.2f, h / 2f - rollR * 2.2f, edge + rollR * 2.2f, h / 2f + rollR * 2.2f)
-    }
-}
-
-/** 22 碎玻璃 */
-object FxShatter : MaskEffect("碎玻璃") {
-    private val cells by lazy {
-        val r = Random(61)
-        List(20) {
-            val cx = r.nextFloat()
-            val cy = r.nextFloat()
-            val rad = 0.05f + r.nextFloat() * 0.14f
-            val del = r.nextFloat()
-            Triple(cx, cy, rad to del)
+        if (p >= 1f) {
+            top.draw(canvas)
+            return
         }
-    }
-
-    override fun mask(canvas: Canvas, p: Float, forward: Boolean, w: Int, h: Int) {
-        val shardPaint = hardPaint
-        cells.forEach { (fx, fy, rd) ->
-            val (rad, delay) = rd
-            val local = ((p - delay * 0.5f) / 0.5f).coerceIn(0f, 1f)
-            if (local <= 0f) return@forEach
-            val cx = fx * w
-            val cy = fy * h
-            val r = rad * w * local
-            val path = Path()
-            val sides = 5
-            for (i in 0 until sides) {
-                val angle = (i.toFloat() / sides) * Math.PI * 2 + delay * 2
-                val jitter = 0.75f + ((i * 37 + (delay * 100).toInt()) % 25) / 100f
-                val px = cx + cos(angle).toFloat() * r * jitter
-                val py = cy + sin(angle).toFloat() * r * jitter
-                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-            }
-            path.close()
-            canvas.drawPath(path, shardPaint)
+        val sy = max(0.015f, abs(cos(PI * p)).toFloat())
+        val save = canvas.save()
+        canvas.scale(1f, sy, width / 2f, height / 2f)
+        if (p < 0.5f) bottom.draw(canvas) else top.draw(canvas)
+        val standing = 1f - sy
+        if (standing > 0.01f) {
+            shade.color = ReadBookConfig.pageEffectColor
+            shade.alpha = (standing * 0.45f * 0.85f * 255f).toInt().coerceIn(0, 255)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), shade)
         }
-    }
-}
-
-/** 23 扫描线 */
-object FxScanline : ClipEffect("扫描线") {
-    override fun buildClip(path: Path, p: Float, forward: Boolean, w: Int, h: Int) {
-        val base = p * (h + h * 0.1f)
-        path.addRect(0f, 0f, w.toFloat(), base, Path.Direction.CW)
-        val lineH = h * 0.012f
-        val gap = h * 0.03f
-        var y = base - h * 0.35f
-        while (y < base) {
-            if (y > 0) path.addRect(0f, y, w.toFloat(), min(y + lineH, base), Path.Direction.CW)
-            y += gap
-        }
+        canvas.restoreToCount(save)
     }
 }
 
 object PageEffects {
 
-    /** 24 种特效，顺序即设置里的顺序 */
+    /** 种特效，顺序即设置里的顺序 */
     val all: List<PageEffect> by lazy {
         listOf(
             FxNone,

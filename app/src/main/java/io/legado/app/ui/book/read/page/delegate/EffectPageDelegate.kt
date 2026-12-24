@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import io.legado.app.help.config.ReadBookConfig
 import io.legado.app.ui.book.read.page.ReadView
 import io.legado.app.ui.book.read.page.effect.BitmapPageEffect
+import io.legado.app.ui.book.read.page.effect.GpuShaderRenderer
 import io.legado.app.ui.book.read.page.effect.PageEffect
 import io.legado.app.ui.book.read.page.effect.PageEffects
 import io.legado.app.ui.book.read.page.entities.PageDirection
@@ -13,44 +14,45 @@ import kotlin.math.abs
 /**
  * 翻页特效代理。
  *
- * 复用横向翻页的手势与位图快照，把「旧页 / 新页」两张帧交给
- * [PageEffect] 去画，进度取手指横向拖动比例。
+ * 复用横向翻页那套手势和帧录制：[HorizontalPageDelegate] 已经把当前页和目标页
+ * 录进 recorder（EPUB 走它自己的帧快照分支），这里只负责按拖动进度把两页交给
+ * [PageEffect] 去画。
  *
- * 支持 AGSL 的特效（水墨消散 / 柔边扫过 / 云雾消散）走 GPU：每翻一页只把
- * 两页各截一张位图，之后每帧只更新进度，与 novel-sound 的做法一致。
+ * 能走 GPU 的特效每翻一页备一次两页位图，之后每帧只更新进度；系统低于 Android 13
+ * 或特效没有着色器版本时完全不分配位图，直接走 Canvas 实现。
  */
 class EffectPageDelegate(readView: ReadView) : HorizontalPageDelegate(readView) {
 
     private var effect: PageEffect = PageEffects.of(ReadBookConfig.pageEffect)
 
+    /** 当前特效能走 GPU 才有值；为 null 表示不分配任何位图。 */
+    private var gpuEffect: BitmapPageEffect? = asGpuEffect(effect)
+
     private var pageBitmap: Bitmap? = null
     private var otherBitmap: Bitmap? = null
     private var bitmapsDirty = true
 
-    private val bottomFrame = PageEffect.Frame { canvas ->
-        val frames = readView.externalPageFrames
-        if (frames != null) frames.first.draw(canvas) else curRecorder.draw(canvas)
-    }
+    private val bottomFrame = PageEffect.Frame { canvas -> curRecorder.draw(canvas) }
 
-    private val topFrameNext = PageEffect.Frame { canvas ->
-        val frames = readView.externalPageFrames
-        if (frames != null) frames.second.draw(canvas) else nextRecorder.draw(canvas)
-    }
+    private val topFrameNext = PageEffect.Frame { canvas -> nextRecorder.draw(canvas) }
 
-    private val topFramePrev = PageEffect.Frame { canvas ->
-        val frames = readView.externalPageFrames
-        if (frames != null) frames.second.draw(canvas) else prevRecorder.draw(canvas)
+    private val topFramePrev = PageEffect.Frame { canvas -> prevRecorder.draw(canvas) }
+
+    private fun asGpuEffect(effect: PageEffect): BitmapPageEffect? =
+        if (GpuShaderRenderer.isSupported()) effect as? BitmapPageEffect else null
+
+    override fun setDirection(direction: PageDirection) {
+        // 基类会在这里录好当前页和目标页（含 EPUB 帧快照）
+        super.setDirection(direction)
+        bitmapsDirty = true
     }
 
     fun refreshEffect() {
+        // 先放掉旧特效抓着的纹理和位图，再换新的
+        recycleBitmaps()
         effect = PageEffects.of(ReadBookConfig.pageEffect)
+        gpuEffect = asGpuEffect(effect)
         bitmapsDirty = true
-    }
-
-    override fun setBitmap() {
-        bitmapsDirty = true
-        if (readView.externalPageFrames != null) return
-        super.setBitmap()
     }
 
     override fun onAnimStart(animationSpeed: Int) {
@@ -88,7 +90,7 @@ class EffectPageDelegate(readView: ReadView) : HorizontalPageDelegate(readView) 
         val progress = (abs(offsetX) / viewWidth).coerceIn(0f, 1f)
         val forward = mDirection == PageDirection.NEXT
 
-        val gpu = effect as? BitmapPageEffect
+        val gpu = gpuEffect
         if (gpu != null) {
             if (bitmapsDirty) {
                 captureBitmaps()
@@ -96,7 +98,11 @@ class EffectPageDelegate(readView: ReadView) : HorizontalPageDelegate(readView) 
             }
             val old = pageBitmap
             val new = otherBitmap
-            if (old != null && new != null && gpu.drawWithBitmaps(canvas, progress, forward, old, new, ReadBookConfig.pageEffectColor)) {
+            if (old != null && new != null && !old.isRecycled && !new.isRecycled &&
+                gpu.drawWithBitmaps(
+                    canvas, progress, forward, old, new, ReadBookConfig.pageEffectColor
+                )
+            ) {
                 return
             }
         }
@@ -105,21 +111,42 @@ class EffectPageDelegate(readView: ReadView) : HorizontalPageDelegate(readView) 
         effect.draw(canvas, progress, forward, viewWidth, viewHeight, bottomFrame, top)
     }
 
-    /** 每翻一页只截一次，动画帧里不做任何分配。 */
+    /**
+     * 把录好的两页拷进自己的位图。
+     *
+     * 尺寸变了就重开两张；拷失败（内存不足等）就清空位图退回 Canvas，不让它崩。
+     */
     private fun captureBitmaps() {
         val w = viewWidth
         val h = viewHeight
-        if (w <= 0 || h <= 0) return
+        if (w <= 0 || h <= 0) {
+            recycleBitmaps()
+            return
+        }
         if (pageBitmap?.width != w || pageBitmap?.height != h) {
-            pageBitmap?.recycle()
-            otherBitmap?.recycle()
+            recycleBitmaps()
             pageBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             otherBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         }
-        Canvas(pageBitmap!!).let { curRecorder.draw(it) }
-        Canvas(otherBitmap!!).let {
-            if (mDirection == PageDirection.PREV) prevRecorder.draw(it) else nextRecorder.draw(it)
+        val old = pageBitmap ?: return
+        val target = otherBitmap ?: return
+        try {
+            Canvas(old).let { curRecorder.draw(it) }
+            Canvas(target).let {
+                if (mDirection == PageDirection.PREV) prevRecorder.draw(it) else nextRecorder.draw(it)
+            }
+        } catch (e: Throwable) {
+            recycleBitmaps()
         }
+    }
+
+    private fun recycleBitmaps() {
+        // 纹理还抓着这两张位图的话先解掉，否则回收后会画出脏像素
+        gpuEffect?.release()
+        pageBitmap?.recycle()
+        otherBitmap?.recycle()
+        pageBitmap = null
+        otherBitmap = null
     }
 
     override fun onAnimStop() {
@@ -130,9 +157,6 @@ class EffectPageDelegate(readView: ReadView) : HorizontalPageDelegate(readView) 
 
     override fun onDestroy() {
         super.onDestroy()
-        pageBitmap?.recycle()
-        otherBitmap?.recycle()
-        pageBitmap = null
-        otherBitmap = null
+        recycleBitmaps()
     }
 }
