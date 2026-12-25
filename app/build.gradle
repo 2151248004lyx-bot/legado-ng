@@ -66,7 +66,7 @@ android {
         targetSdk 36
         // 固定的高版本号：CI 是浅克隆，gitCommits 恒为 1，
         // 用增量会一直停在 2100000001，覆盖安装时容易和旧包撞成同版本
-        versionCode 2147000000
+        versionCode 2147000001
         versionName version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         project.ext.set("archivesBaseName", name + "_" + version)

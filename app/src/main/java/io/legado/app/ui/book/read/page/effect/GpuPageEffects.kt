@@ -93,7 +93,6 @@ object GpuShaders {
         uniform float uProgress;
         uniform float uForward;
         uniform float uOriginY;
-        uniform float3 uPaperColor;
         uniform float4 uTint;
         uniform shader uOutgoing;
         uniform shader uIncoming;
@@ -137,7 +136,6 @@ object GpuShaders {
         uniform float uProgress;
         uniform float uForward;
         uniform float uOriginY;
-        uniform float3 uPaperColor;
         uniform float4 uTint;
         uniform shader uOutgoing;
         uniform shader uIncoming;
@@ -166,7 +164,6 @@ object GpuShaders {
         uniform float uProgress;
         uniform float uForward;
         uniform float uOriginY;
-        uniform float3 uPaperColor;
         uniform float4 uTint;
         uniform shader uOutgoing;
         uniform shader uIncoming;

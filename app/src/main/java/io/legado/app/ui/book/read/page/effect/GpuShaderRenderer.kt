@@ -60,7 +60,6 @@ internal class GpuShaderRenderer(private val agsl: String) {
         shader.setFloatUniform("uProgress", progress)
         shader.setFloatUniform("uForward", if (forward) 1f else 0f)
         shader.setFloatUniform("uOriginY", 0.5f)
-        shader.setFloatUniform("uPaperColor", 1f, 1f, 1f)
         shader.setFloatUniform(
             "uTint",
             android.graphics.Color.red(color) / 255f,
